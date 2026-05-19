@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { generateLifeScene } from '../api/generateLifeScene.js'
 import PlayerControls from './PlayerControls.jsx'
 import TagPill from './TagPill.jsx'
-import { mockGenerateLifeScene } from '../data/mockAiDirector.js'
 
 const TIMELINE_STORAGE_KEY = 'life-bgm:today-life-scenes'
 const FAVORITES_STORAGE_KEY = 'life-bgm:favorite-life-scenes'
@@ -106,6 +106,7 @@ export default function AIDirectorPanel({ className = '' }) {
   const [favoriteScenes, setFavoriteScenes] = useState(loadFavoriteScenes)
   const [currentPlayingScene, setCurrentPlayingScene] = useState(null)
   const [copiedTarget, setCopiedTarget] = useState(null)
+  const [isGenerating, setIsGenerating] = useState(false)
   const copyTimerRef = useRef(null)
 
   useEffect(() => {
@@ -145,17 +146,34 @@ export default function AIDirectorPanel({ className = '' }) {
     )
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    addGeneratedScene(mockGenerateLifeScene(prompt, { variant: 0 }))
+
+    const trimmedPrompt = prompt.trim()
+    if (!trimmedPrompt || isGenerating) return
+
+    setIsGenerating(true)
+    try {
+      const scene = await generateLifeScene(trimmedPrompt, { variant: 0 })
+      addGeneratedScene(scene)
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
-  function handleAlternativeBgm() {
-    if (!result) return
+  async function handleAlternativeBgm() {
+    if (!result || isGenerating) return
 
-    const nextVariant = (result.variantIndex + 1) % result.variantCount
-    const sourcePrompt = prompt.trim() || result.sourcePrompt
-    addGeneratedScene(mockGenerateLifeScene(sourcePrompt, { variant: nextVariant }))
+    const nextVariant = ((result.variantIndex ?? 0) + 1) % (result.variantCount ?? 1)
+    const sourcePrompt = prompt.trim() || result.sourcePrompt || ''
+
+    setIsGenerating(true)
+    try {
+      const scene = await generateLifeScene(sourcePrompt, { variant: nextVariant })
+      addGeneratedScene(scene)
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   function handlePlayChange(isPlaying, scene) {
@@ -272,8 +290,12 @@ export default function AIDirectorPanel({ className = '' }) {
           </div>
         </div>
 
-        <button className="ai-director-button" type="submit">
-          生成我的 BGM
+        <button
+          className="ai-director-button"
+          disabled={isGenerating || !prompt.trim()}
+          type="submit"
+        >
+          {isGenerating ? '生成中...' : '生成我的 BGM'}
         </button>
       </form>
 
@@ -283,6 +305,7 @@ export default function AIDirectorPanel({ className = '' }) {
         <AIResultCard
           isPlaying={isResultPlaying}
           isFavorited={isResultFavorited}
+          isGenerating={isGenerating}
           result={result}
           copiedTarget={copiedTarget}
           onAlternativeBgm={handleAlternativeBgm}
@@ -344,6 +367,7 @@ function NowPlayingBanner({ scene }) {
 function AIResultCard({
   copiedTarget,
   isFavorited,
+  isGenerating,
   isPlaying,
   onAlternativeBgm,
   onCopySearchKeywords,
@@ -375,8 +399,13 @@ function AIResultCard({
             </h3>
           </div>
 
-          <button className="secondary-action-button" onClick={onAlternativeBgm} type="button">
-            换一种 BGM
+          <button
+            className="secondary-action-button"
+            disabled={isGenerating}
+            onClick={onAlternativeBgm}
+            type="button"
+          >
+            {isGenerating ? '生成中...' : '换一种 BGM'}
           </button>
           <button
             className={`favorite-button ${isFavorited ? 'is-favorited' : ''}`}

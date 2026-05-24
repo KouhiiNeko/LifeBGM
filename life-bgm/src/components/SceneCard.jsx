@@ -11,7 +11,7 @@ export default function SceneCard({ scene, index, onSelect }) {
         <span />
       </span>
       <span className="relative z-10 mt-auto block">
-        <span className="block text-2xl font-semibold text-white">{scene.title}</span>
+        <span className="block text-2xl font-semibold text-white">{scene.sceneName}</span>
         <span className="mt-2 block text-sm leading-6 text-slate-300">{scene.subtitle}</span>
       </span>
       <span className="scene-card-shine" aria-hidden="true" />

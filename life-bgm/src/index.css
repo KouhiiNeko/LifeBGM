@@ -624,6 +624,7 @@ button {
 .timeline-clear-button,
 .timeline-reenter-button,
 .timeline-copy-button,
+.timeline-delete-button,
 .copy-search-button,
 .favorite-button,
 .favorite-remove-button {
@@ -647,6 +648,8 @@ button {
 .timeline-reenter-button:focus-visible,
 .timeline-copy-button:hover,
 .timeline-copy-button:focus-visible,
+.timeline-delete-button:hover,
+.timeline-delete-button:focus-visible,
 .copy-search-button:hover,
 .copy-search-button:focus-visible,
 .favorite-button:hover,
@@ -669,6 +672,10 @@ button {
   color: rgba(254, 202, 202, 0.92);
 }
 
+.timeline-delete-button {
+  color: rgba(254, 202, 202, 0.92);
+}
+
 .favorite-button.is-favorited {
   border-color: rgba(250, 204, 21, 0.36);
   color: #fde68a;
@@ -683,11 +690,79 @@ button {
   margin-top: 12px;
 }
 
+.scene-meta-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.scene-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
 .timeline-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 14px;
+}
+
+.music-search-panel.is-compact {
+  margin-top: 14px;
+}
+
+.glass-panel > .music-search-panel {
+  margin-top: 18px;
+}
+
+.music-search-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.music-search-panel.is-compact .music-search-links {
+  margin-top: 8px;
+}
+
+.music-search-link {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.music-search-link:hover,
+.music-search-link:focus-visible {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.music-search-link.is-youtube {
+  color: #fecaca;
+}
+
+.music-search-link.is-spotify {
+  color: #bbf7d0;
+}
+
+.music-search-link.is-netease {
+  color: #fecdd3;
 }
 
 .now-playing-banner {
@@ -1139,6 +1214,13 @@ button {
   transition: width 420ms linear;
 }
 
+.player-audio-message {
+  margin-top: 8px;
+  color: rgba(254, 202, 202, 0.9);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
 .exit-button {
   min-height: 56px;
   padding: 0 22px;
@@ -1285,7 +1367,8 @@ button {
 
 @media (min-width: 640px) {
   .example-prompt-grid,
-  .ai-result-sections {
+  .ai-result-sections,
+  .scene-meta-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

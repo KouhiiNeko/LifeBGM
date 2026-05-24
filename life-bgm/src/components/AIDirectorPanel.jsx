@@ -1,102 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { generateLifeScene } from '../api/generateLifeScene.js'
+import { copyTextToClipboard } from '../utils/clipboard.js'
+import {
+  createTimelineItem,
+  FAVORITES_STORAGE_KEY,
+  getSceneFavoriteKey,
+  getTodayKey,
+  loadFavoriteScenes,
+  loadTodayTimeline,
+  TIMELINE_STORAGE_KEY
+} from '../utils/lifeSceneStorage.js'
+import MusicSearchPanel from './MusicSearchPanel.jsx'
 import PlayerControls from './PlayerControls.jsx'
+import PlayingWave from './PlayingWave.jsx'
 import TagPill from './TagPill.jsx'
 
-const TIMELINE_STORAGE_KEY = 'life-bgm:today-life-scenes'
-const FAVORITES_STORAGE_KEY = 'life-bgm:favorite-life-scenes'
 const EXAMPLE_PROMPTS = [
   '深夜写代码，有点焦虑但还想继续推进',
   '刚从图书馆出来，天黑了，有点累',
   '今天状态很差，只想慢慢恢复一下'
 ]
-
-function getTodayKey(date = new Date()) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function createTimelineItem(scene) {
-  return {
-    ...scene,
-    timelineId: `${scene.id}-${Date.now()}`,
-    createdAt: new Intl.DateTimeFormat('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(new Date())
-  }
-}
-
-function getSceneFavoriteKey(scene) {
-  return [scene.id, scene.variantIndex ?? 0, scene.sourcePrompt ?? ''].join('::')
-}
-
-function loadTodayTimeline() {
-  if (typeof window === 'undefined') return []
-
-  try {
-    const storedTimeline = JSON.parse(
-      window.localStorage.getItem(TIMELINE_STORAGE_KEY) ?? '{}'
-    )
-
-    if (storedTimeline.date === getTodayKey() && Array.isArray(storedTimeline.items)) {
-      return storedTimeline.items
-    }
-  } catch {
-    return []
-  }
-
-  return []
-}
-
-function loadFavoriteScenes() {
-  if (typeof window === 'undefined') return []
-
-  try {
-    const storedFavorites = JSON.parse(
-      window.localStorage.getItem(FAVORITES_STORAGE_KEY) ?? '[]'
-    )
-
-    if (Array.isArray(storedFavorites)) {
-      return storedFavorites
-    }
-  } catch {
-    return []
-  }
-
-  return []
-}
-
-async function copyTextToClipboard(text) {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      // Fall through to the textarea fallback for ordinary browser environments.
-    }
-  }
-
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.setAttribute('readonly', '')
-  textarea.style.position = 'fixed'
-  textarea.style.top = '-9999px'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.focus()
-  textarea.select()
-  textarea.setSelectionRange(0, textarea.value.length)
-
-  try {
-    document.execCommand('copy')
-    return true
-  } finally {
-    document.body.removeChild(textarea)
-  }
-}
 
 export default function AIDirectorPanel({ className = '' }) {
   const [prompt, setPrompt] = useState('')
@@ -190,6 +113,16 @@ export default function AIDirectorPanel({ className = '' }) {
     setTimelineDate(getTodayKey())
     setTimeline([])
     setCurrentPlayingScene(null)
+  }
+
+  function handleDeleteTimelineItem(timelineId) {
+    setTimeline((currentTimeline) =>
+      currentTimeline.filter((item) => item.timelineId !== timelineId)
+    )
+
+    if (currentPlayingScene?.timelineId === timelineId) {
+      setCurrentPlayingScene(null)
+    }
   }
 
   function handleExamplePrompt(examplePrompt) {
@@ -322,6 +255,7 @@ export default function AIDirectorPanel({ className = '' }) {
         copiedTarget={copiedTarget}
         onClearTimeline={handleClearTimeline}
         onCopySearchKeywords={handleCopySearchKeywords}
+        onDeleteTimelineItem={handleDeleteTimelineItem}
         onReenterScene={handleReenterScene}
         timeline={timeline}
       />
@@ -461,6 +395,8 @@ function AIResultCard({
             <p className="ai-result-label">适合场景</p>
             <p className="mt-2 text-sm leading-6 text-slate-200">{result.useCase}</p>
           </section>
+
+          <MusicSearchPanel searchKeywords={result.searchKeywords} />
         </div>
 
         <div className="mt-6 grid gap-3">
@@ -507,6 +443,7 @@ function FavoriteScenesPanel({ favoriteScenes, onReenterScene, onToggleFavorite 
                 </div>
                 <p className="mt-3 text-sm font-medium text-white">{scene.musicStyle}</p>
                 <p className="mt-2 text-sm leading-6 text-slate-300">{scene.narration}</p>
+                <MusicSearchPanel compact searchKeywords={scene.searchKeywords} />
               </div>
 
               <div className="favorite-actions">
@@ -537,21 +474,12 @@ function FavoriteScenesPanel({ favoriteScenes, onReenterScene, onToggleFavorite 
   )
 }
 
-function PlayingWave() {
-  return (
-    <div className="playing-wave" aria-hidden="true">
-      {Array.from({ length: 18 }).map((_, index) => (
-        <span key={index} style={{ animationDelay: `${index * 70}ms` }} />
-      ))}
-    </div>
-  )
-}
-
 function LifeSceneTimeline({
   copiedTarget,
   currentPlayingScene,
   onClearTimeline,
   onCopySearchKeywords,
+  onDeleteTimelineItem,
   onReenterScene,
   timeline
 }) {
@@ -600,6 +528,7 @@ function LifeSceneTimeline({
                   </div>
                   <p className="mt-3 text-sm font-medium text-white">{item.musicStyle}</p>
                   <p className="mt-2 text-sm leading-6 text-slate-300">{item.narration}</p>
+                  <MusicSearchPanel compact searchKeywords={item.searchKeywords} />
                   <div className="timeline-actions">
                     <button
                       className="timeline-reenter-button"
@@ -614,6 +543,13 @@ function LifeSceneTimeline({
                       type="button"
                     >
                       {copiedTarget === copyTargetId ? '已复制' : '复制音乐搜索词'}
+                    </button>
+                    <button
+                      className="timeline-delete-button"
+                      onClick={() => onDeleteTimelineItem(item.timelineId)}
+                      type="button"
+                    >
+                      删除此片段
                     </button>
                   </div>
                 </div>

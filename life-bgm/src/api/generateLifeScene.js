@@ -1,4 +1,5 @@
 import { mockGenerateLifeScene } from '../data/mockAiDirector.js'
+import { normalizeLifeScene } from '../utils/lifeScene.js'
 
 const API_ENDPOINT = '/api/generate-scene'
 const API_VARIANT_COUNT = 4
@@ -62,7 +63,7 @@ function normalizeApiScene(data, prompt, variant) {
   const visual = apiVisualVariants[variantIndex % apiVisualVariants.length]
   const apiEnergyLevel = clampNumber(data.energyLevel, 1, 5)
 
-  return {
+  return normalizeLifeScene({
     id: `ai-api-${Date.now()}-${variantIndex}`,
     sceneName: Array.from(compactText(data.sceneName, '未命名片段')).slice(0, 6).join(''),
     moodTags: compactTags(data.moodTags),
@@ -83,7 +84,7 @@ function normalizeApiScene(data, prompt, variant) {
     variantCount: API_VARIANT_COUNT,
     sourcePrompt: prompt.trim(),
     generatedBy: 'api'
-  }
+  })
 }
 
 export async function generateLifeScene(prompt, options = {}) {

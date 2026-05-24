@@ -1,4 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+let activeAudioElement = null
+
+function stopActiveAudio(exceptAudio = null) {
+  if (!activeAudioElement || activeAudioElement === exceptAudio) return
+
+  activeAudioElement.pause()
+  activeAudioElement.currentTime = 0
+  activeAudioElement = null
+}
 
 export default function PlayerControls({
   scene,
@@ -8,6 +18,8 @@ export default function PlayerControls({
 }) {
   const [internalIsPlaying, setInternalIsPlaying] = useState(false)
   const [progress, setProgress] = useState(28)
+  const [audioMessage, setAudioMessage] = useState('')
+  const audioRef = useRef(null)
   const isControlled = typeof controlledIsPlaying === 'boolean'
   const isPlaying = isControlled ? controlledIsPlaying : internalIsPlaying
 
@@ -16,7 +28,59 @@ export default function PlayerControls({
       setInternalIsPlaying(false)
     }
     setProgress(28)
+    setAudioMessage('')
   }, [scene.id, isControlled])
+
+  useEffect(() => {
+    if (!isPlaying) {
+      if (audioRef.current) {
+        audioRef.current.pause()
+      }
+      return undefined
+    }
+
+    if (!scene.audioSrc) {
+      setAudioMessage('暂无本地音频，已切换为模拟播放')
+      return undefined
+    }
+
+    let isDisposed = false
+    const audio = new Audio(scene.audioSrc)
+    audio.loop = true
+    audio.preload = 'auto'
+    audioRef.current = audio
+    stopActiveAudio(audio)
+    activeAudioElement = audio
+    setAudioMessage('')
+
+    function handleAudioError() {
+      if (isDisposed) return
+      setAudioMessage('暂无本地音频，已切换为模拟播放')
+      if (activeAudioElement === audio) {
+        activeAudioElement = null
+      }
+      audio.pause()
+    }
+
+    audio.addEventListener('error', handleAudioError)
+
+    audio.play().catch(handleAudioError)
+
+    return () => {
+      isDisposed = true
+      audio.removeEventListener('error', handleAudioError)
+      audio.pause()
+      audio.currentTime = 0
+
+      if (activeAudioElement === audio) {
+        activeAudioElement = null
+      }
+
+      if (audioRef.current === audio) {
+        audioRef.current = null
+      }
+    }
+  }, [isPlaying, scene.audioSrc, scene.id])
 
   useEffect(() => {
     if (!isPlaying) return undefined
@@ -57,6 +121,7 @@ export default function PlayerControls({
         <div className="progress-track" aria-hidden="true">
           <span style={{ width: `${progress}%` }} />
         </div>
+        {audioMessage && <p className="player-audio-message">{audioMessage}</p>}
       </div>
     </div>
   )
